@@ -25,10 +25,10 @@
   </licenses>
 
   <scm>
-    <connection>scm:git:https://github.com/jenkinsci/entra-oauth-plugin-plugin.git</connection>
-    <developerConnection>scm:git:git@github.com:jenkinsci/entra-oauth-plugin-plugin.git</developerConnection>
+    <connection>scm:git:https://github.com/jenkinsci/entra-oauth-plugin.git</connection>
+    <developerConnection>scm:git:git@github.com:jenkinsci/entra-oauth-plugin.git</developerConnection>
     <tag>${scmTag}</tag>
-    <url>https://github.com/jenkinsci/entra-oauth-plugin-plugin</url>
+    <url>https://github.com/jenkinsci/entra-oauth-plugin</url>
   </scm>
 
   <properties>
