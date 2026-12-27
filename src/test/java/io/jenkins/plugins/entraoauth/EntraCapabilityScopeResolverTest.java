@@ -34,17 +34,17 @@ class EntraCapabilityScopeResolverTest {
     }
 
     @Test
-    void resolvesSendEmailToOutlookDefaultScope() {
+    void resolvesSmtpAuthenticateToOutlookDefaultScope() {
         EntraOAuth2ScopeRequirement requirement =
-                resolver.resolveRequirement(List.of(OAuth2ScopeCapability.SEND_EMAIL));
+                resolver.resolveRequirement(List.of(OAuth2ScopeCapability.SMTP_AUTHENTICATE));
 
         assertEquals(Set.of(EntraCapabilityScopeResolver.OUTLOOK_DEFAULT_SCOPE), Set.copyOf(requirement.getScopes()));
     }
 
     @Test
     void resolvesMultipleKnownCapabilitiesToTheSameSingleDefaultScope() {
-        EntraOAuth2ScopeRequirement requirement = resolver.resolveRequirement(
-                List.of(OAuth2ScopeCapability.SEND_EMAIL));
+        EntraOAuth2ScopeRequirement requirement =
+                resolver.resolveRequirement(List.of(OAuth2ScopeCapability.SMTP_AUTHENTICATE));
 
         // client-credentials always exactly one scope, regardless of
         // how many capabilities were requested, since Exchange Online uses one resource ".default" scope
@@ -61,25 +61,35 @@ class EntraCapabilityScopeResolverTest {
     }
 
     @Test
+    void returnsNullForOldSendEmailCapabilityId() {
+        EntraOAuth2ScopeRequirement requirement =
+                resolver.resolveRequirement(List.of(OAuth2ScopeCapability.of("SEND_EMAIL")));
+
+        assertNull(requirement);
+    }
+
+    @Test
     void returnsNullIfAnyRequestedCapabilityIsUnsupported() {
         EntraOAuth2ScopeRequirement requirement = resolver.resolveRequirement(
-                List.of(OAuth2ScopeCapability.SEND_EMAIL, OAuth2ScopeCapability.of("READ_CALENDAR")));
+                List.of(OAuth2ScopeCapability.SMTP_AUTHENTICATE, OAuth2ScopeCapability.of("READ_CALENDAR")));
 
         assertNull(requirement);
     }
 
     /**
-     * Verifies the resolver is actually discoverable through the public API a
-     * consumer like email-ext uses - {@code @Extension} + {@code ExtensionList}
+     * Verifies that {@link EntraCapabilityScopeResolver} is actually discovered as a Jenkins
+     * extension, so consumers resolving a capability through
+     * {@link OAuth2CapabilityScopeResolver#resolve(Class, List)} (rather than instantiating the
+     * resolver directly, as the tests above do) get a scope requirement instead of {@code null}.
      */
     @Nested
     @WithJenkins
-    static class Discovery {
+    class Discovery {
 
         @Test
         void isDiscoveredViaResolveForEntraCredentials(JenkinsRule ignored) {
             OAuth2ScopeRequirement requirement = OAuth2CapabilityScopeResolver.resolve(
-                    EntraOAuthCredentials.class, List.of(OAuth2ScopeCapability.SEND_EMAIL));
+                    EntraOAuthCredentials.class, List.of(OAuth2ScopeCapability.SMTP_AUTHENTICATE));
 
             assertEquals(
                     Set.of(EntraCapabilityScopeResolver.OUTLOOK_DEFAULT_SCOPE), Set.copyOf(requirement.getScopes()));
@@ -94,9 +104,5 @@ class EntraCapabilityScopeResolverTest {
         }
     }
 
-    /**
-     * Minimal stand-in credentials type so {@link #isNotApplicableToUnrelatedCredentialsType()}
-     * doesn't need a second real provider plugin on the test classpath. Never instantiated.
-     */
     private abstract static class UnrelatedOAuth2Credentials implements OAuth2Credentials<OAuth2ScopeRequirement> {}
 }
