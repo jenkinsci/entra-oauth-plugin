@@ -21,7 +21,7 @@ public class EntraCapabilityScopeResolver extends OAuth2CapabilityScopeResolver 
      * Set of OAuth2 capabilities supported by Entra OAuth credentials.
      */
     private static final Set<OAuth2ScopeCapability> SUPPORTED_CAPABILITIES =
-            Set.of(OAuth2ScopeCapability.SEND_EMAIL);
+            Set.of(OAuth2ScopeCapability.SMTP_AUTHENTICATE);
 
     @Override
     public boolean isApplicable(@NonNull Class<? extends OAuth2Credentials<?>> credentialsType) {
