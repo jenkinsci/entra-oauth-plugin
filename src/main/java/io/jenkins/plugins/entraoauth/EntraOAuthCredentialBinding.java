@@ -52,7 +52,9 @@ public class EntraOAuthCredentialBinding extends MultiBinding<EntraOAuthCredenti
         EntraOAuth2ScopeRequirement requirement = new EntraOAuth2ScopeRequirement(credentials.getScopeList());
         Secret token = credentials.getAccessToken(requirement);
         if (token == null) {
-            throw new IllegalStateException("Failed to acquire Entra access token for credential: " + credentials.getId());
+            String error = credentials.getLastTokenError();
+            throw new IllegalStateException("Failed to acquire Entra access token for credential: " + credentials.getId()
+                    + (error != null ? ": " + error : ""));
         }
         secretValues.put(tokenVariable, token.getPlainText());
         return new MultiEnvironment(secretValues, publicValues);

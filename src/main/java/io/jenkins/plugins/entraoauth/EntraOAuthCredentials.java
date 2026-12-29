@@ -13,6 +13,7 @@ import com.microsoft.aad.msal4j.IConfidentialClientApplication;
 import com.microsoft.aad.msal4j.MsalServiceException;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.Extension;
 import hudson.Util;
 import hudson.util.ComboBoxModel;
@@ -50,6 +51,10 @@ public class EntraOAuthCredentials extends BaseStandardCredentials
     private final String authorityHost;
 
     private transient volatile IConfidentialClientApplication application;
+
+    @SuppressFBWarnings(value = "SE_TRANSIENT_FIELD_NOT_RESTORED",
+            justification = "lastTokenError is runtime-only debug info, not persisted state")
+    private transient String lastTokenError;
 
     @DataBoundConstructor
     public EntraOAuthCredentials(
@@ -113,16 +118,24 @@ public class EntraOAuthCredentials extends BaseStandardCredentials
         return ScopeUtils.parseScopes(getScopes());
     }
 
+    @CheckForNull
+    public String getLastTokenError() {
+        return lastTokenError;
+    }
+
     @Override
     public Secret getAccessToken(OAuth2ScopeRequirement requirement) {
         try {
             return acquireToken(requirement);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            lastTokenError = "Interrupted while acquiring Entra access token";
             LOGGER.log(Level.WARNING, "Interrupted while acquiring Entra access token", e);
         } catch (ExecutionException e) {
+            lastTokenError = e.getMessage();
             LOGGER.log(Level.WARNING, "Failed to acquire Entra access token", e);
         } catch (Exception e) {
+            lastTokenError = e.getMessage();
             LOGGER.log(Level.WARNING, "Unable to acquire Entra access token", e);
         }
         return null;
@@ -176,7 +189,7 @@ public class EntraOAuthCredentials extends BaseStandardCredentials
      */
     private boolean validateScopesCompatibility(
             Collection<String> requestedScopes) {
-     
+
         Set<String> configuredScopes = new HashSet<>(getScopeList());
 
         for (String requested : requestedScopes) {
